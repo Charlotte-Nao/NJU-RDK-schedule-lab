@@ -31,9 +31,10 @@ GetLineCoordinate:
     # 普通循线时的前进线速度，单位：m/s。
     line_follow_linear_speed: 0.1
 
-    # 检测到岔路口的 y 阈值。
-    # 当预测点 y < 该值，且当前不在直行/转弯状态时，会认为遇到岔路口。
-    cross_detect_y_threshold: 280.0
+    # 岔路口检测相对偏移量。
+    # 实际阈值 = base_y + relate_cross_detect_y_threshold。
+    # 负值表示 y 低于基线多少时触发岔路检测。
+    relate_cross_detect_y_threshold: -60.0
 
     # 转弯目标角度，单位：rad。
     # 左转一般取 +1.57，右转会自动取相反方向。
@@ -76,11 +77,15 @@ GetLineCoordinate:
     input_height: 224
 
     # ------------------ 停车/终点检测参数 ------------------
-    # 终点检测 x 阈值。当 DNN 预测点 x 大于此值且 y 也大于 finish_y_threshold
-    # 且所有岔路口指令已执行完毕时，判定到达终点并停车。
-    finish_x_threshold: 550.0
-    # 终点检测 y 阈值。
-    finish_y_threshold: 400.0
+    # 终点检测 x 相对偏移量。
+    # 实际阈值 = base_x + relate_finish_x_threshold。
+    relate_finish_x_threshold: 230.0
+    # 终点检测 y 相对偏移量。
+    # 实际阈值 = base_y + relate_finish_y_threshold。
+    relate_finish_y_threshold: 50.0
+    # 校准采集帧数。
+    # 启动后前 N 帧用于采集基线 x, y 均值，期间不检测岔路/终点。
+    base_frame_count: 50
 
     # ------------------ 话题名参数 ------------------
     # 速度控制话题。

@@ -44,7 +44,7 @@ float turning_vth_ = 1.0;
 float go_time_ = 2.3;
 std::string data_path_ = "/userdata/dev_ws/src/line_follower_aliyun/dev_front/parse_res.txt";
 float line_follow_linear_speed_ = 0.1;
-float cross_detect_y_threshold_ = 240.0;
+float cross_detect_y_threshold_ = 0.0;
 float turning_target_angle_ = 1.57;
 float turning_finish_tolerance_ = 0.1;
 float go_time_per_cycle_ = 0.035;
@@ -59,8 +59,18 @@ int input_height_ = 224;
 std::string cmd_vel_topic_ = "cmd_vel";
 std::string image_topic_ = "hbmem_img";
 std::string odom_topic_ = "odom";
-float finish_x_threshold_ = 550.0;
-float finish_y_threshold_ = 400.0;
+float finish_x_threshold_ = 0.0;
+float finish_y_threshold_ = 0.0;
+float relate_cross_detect_y_threshold_ = -60.0;
+float relate_finish_x_threshold_ = 230.0;
+float relate_finish_y_threshold_ = 50.0;
+int base_frame_count_ = 50;
+int frame_count_ = 0;
+float sum_x_ = 0.0;
+float sum_y_ = 0.0;
+float base_x_ = 320.0;
+float base_y_ = 0.0;
+bool base_calibrated_ = false;
 DataImu rpy[2];
 bool IsTurn, IsGo, IsStop;
 float GoedTime;
@@ -131,7 +141,7 @@ LineFollowerPerceptionNode::LineFollowerPerceptionNode(const std::string &node_n
   this->declare_parameter("turning_vth", 1.0);
   this->declare_parameter("data_path", "/userdata/dev_ws/src/line_follower_aliyun/dev_front/parse_res.txt");
   this->declare_parameter("line_follow_linear_speed", 0.1);
-  this->declare_parameter("cross_detect_y_threshold", 240.0);
+  this->declare_parameter("relate_cross_detect_y_threshold", -60.0);
   this->declare_parameter("turning_target_angle", 1.57);
   this->declare_parameter("turning_finish_tolerance", 0.1);
   this->declare_parameter("go_time_per_cycle", 0.035);
@@ -145,8 +155,9 @@ LineFollowerPerceptionNode::LineFollowerPerceptionNode(const std::string &node_n
   this->declare_parameter("input_height", 224);
   this->declare_parameter("cmd_vel_topic", "cmd_vel");
   this->declare_parameter("image_topic", "hbmem_img");
-  this->declare_parameter("finish_x_threshold", 550.0);
-  this->declare_parameter("finish_y_threshold", 400.0);
+  this->declare_parameter("relate_finish_x_threshold", 230.0);
+  this->declare_parameter("relate_finish_y_threshold", 50.0);
+  this->declare_parameter("base_frame_count", 50);
   this->declare_parameter("odom_topic", "odom");
   if (GetParams() == false)
   {
@@ -210,11 +221,12 @@ bool LineFollowerPerceptionNode::GetParams()
       std::make_shared<rclcpp::SyncParametersClient>(this);
   auto parameters = parameters_client->get_parameters(
       {"model_path", "model_name", "go_time", "turning_vth", "data_path",
-       "line_follow_linear_speed", "cross_detect_y_threshold", "turning_target_angle",
+       "line_follow_linear_speed", "relate_cross_detect_y_threshold", "turning_target_angle",
        "turning_finish_tolerance", "go_time_per_cycle", "line_center_x",
        "angular_gain_divisor", "roi_left", "roi_top", "roi_right", "roi_bottom",
-       "input_width", "input_height", "cmd_vel_topic", "image_topic", "odom_topic",
-      "finish_x_threshold", "finish_y_threshold"});
+        "input_width", "input_height", "cmd_vel_topic", "image_topic", "odom_topic",
+         "relate_finish_x_threshold",
+        "relate_finish_y_threshold", "base_frame_count"});
   return AssignParams(parameters);
 }
 
@@ -247,9 +259,9 @@ bool LineFollowerPerceptionNode::AssignParams(
     {
       line_follow_linear_speed_ = parameter.as_double();
     }
-    else if (parameter.get_name() == "cross_detect_y_threshold")
+   else if (parameter.get_name() == "relate_cross_detect_y_threshold")
     {
-      cross_detect_y_threshold_ = parameter.as_double();
+      relate_cross_detect_y_threshold_ = parameter.as_double();
     }
     else if (parameter.get_name() == "turning_target_angle")
     {
@@ -307,13 +319,17 @@ bool LineFollowerPerceptionNode::AssignParams(
     {
       odom_topic_ = parameter.value_to_string();
     }
-     else if (parameter.get_name() == "finish_x_threshold")
+    else if (parameter.get_name() == "relate_finish_x_threshold")
     {
-      finish_x_threshold_ = parameter.as_double();
+      relate_finish_x_threshold_ = parameter.as_double();
     }
-    else if (parameter.get_name() == "finish_y_threshold")
+    else if (parameter.get_name() == "relate_finish_y_threshold")
     {
-      finish_y_threshold_ = parameter.as_double();
+      relate_finish_y_threshold_ = parameter.as_double();
+    }
+    else if (parameter.get_name() == "base_frame_count")
+    {
+  base_frame_count_ = parameter.as_int();
     }
     else
     {
@@ -327,7 +343,7 @@ bool LineFollowerPerceptionNode::AssignParams(
   RCLCPP_INFO(this->get_logger(), "turning_vth: %f", turning_vth_);
   RCLCPP_INFO(this->get_logger(), "data_path: %s", data_path_.c_str());
   RCLCPP_INFO(this->get_logger(), "line_follow_linear_speed: %f", line_follow_linear_speed_);
-  RCLCPP_INFO(this->get_logger(), "cross_detect_y_threshold: %f", cross_detect_y_threshold_);
+  RCLCPP_INFO(this->get_logger(), "relate_cross_detect_y_threshold: %f", relate_cross_detect_y_threshold_);
   RCLCPP_INFO(this->get_logger(), "turning_target_angle: %f", turning_target_angle_);
   RCLCPP_INFO(this->get_logger(), "turning_finish_tolerance: %f", turning_finish_tolerance_);
   RCLCPP_INFO(this->get_logger(), "go_time_per_cycle: %f", go_time_per_cycle_);
@@ -338,8 +354,9 @@ bool LineFollowerPerceptionNode::AssignParams(
   RCLCPP_INFO(this->get_logger(), "input_height: %d", input_height_);
   RCLCPP_INFO(this->get_logger(), "cmd_vel_topic: %s", cmd_vel_topic_.c_str());
   RCLCPP_INFO(this->get_logger(), "image_topic: %s", image_topic_.c_str());
-   RCLCPP_INFO(this->get_logger(), "finish_x_threshold: %f", finish_x_threshold_);
-  RCLCPP_INFO(this->get_logger(), "finish_y_threshold: %f", finish_y_threshold_);
+  RCLCPP_INFO(this->get_logger(), "relate_finish_x_threshold: %f", relate_finish_x_threshold_);
+  RCLCPP_INFO(this->get_logger(), "relate_finish_y_threshold: %f", relate_finish_y_threshold_);
+  RCLCPP_INFO(this->get_logger(), "base_frame_count: %d", base_frame_count_);
   RCLCPP_INFO(this->get_logger(), "odom_topic: %s", odom_topic_.c_str());
   return true;
 }
@@ -421,6 +438,31 @@ int LineFollowerPerceptionNode::PostProcess(
   message.linear.z = 0.0;
   message.angular.x = 0.0;
   message.angular.y = 0.0;
+  if (!base_calibrated_)
+{
+  frame_count_++;
+  if (frame_count_ <= base_frame_count_)
+  {
+    sum_x_ += x;
+    sum_y_ += y;
+    float angular_z = -1.0 * (x - line_center_x_) / angular_gain_divisor_;
+    message.linear.x = line_follow_linear_speed_;
+    message.angular.z = angular_z;
+    publisher_->publish(message);
+    return 0;
+  }
+  base_x_ = sum_x_ / base_frame_count_;
+  base_y_ = sum_y_ / base_frame_count_;
+  cross_detect_y_threshold_ = base_y_ + relate_cross_detect_y_threshold_;
+  finish_x_threshold_       = base_x_ + relate_finish_x_threshold_;
+  finish_y_threshold_       = base_y_ + relate_finish_y_threshold_;
+  base_calibrated_ = true;
+  RCLCPP_INFO(rclcpp::get_logger("LineFollowerPerceptionNode"),
+              "Calibration done: base_x=%.1f base_y=%.1f "
+              "cross_thresh=%.1f finish_x_thresh=%.1f finish_y_thresh=%.1f",
+              base_x_, base_y_, cross_detect_y_threshold_,
+              finish_x_threshold_, finish_y_threshold_);
+}
   if (IsStop == true)
   { // 已停车，永久保持零速
     message.linear.x = 0.0;
