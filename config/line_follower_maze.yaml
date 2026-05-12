@@ -23,7 +23,7 @@ GetLineCoordinate:
 
     # ------------------ 基础控制参数 ------------------
     # 小车识别到岔路口后，先直行多长时间再执行转向，单位：秒。
-    go_time: 0.5
+    go_time: 1.5
 
     # 左右转时的角速度绝对值，单位：rad/s。
     turning_vth: 1.0
@@ -33,7 +33,7 @@ GetLineCoordinate:
 
     # 检测到岔路口的 y 阈值。
     # 当预测点 y < 该值，且当前不在直行/转弯状态时，会认为遇到岔路口。
-    cross_detect_y_threshold: 280.0
+    cross_detect_y_threshold: 320.0
 
     # 转弯目标角度，单位：rad。
     # 左转一般取 +1.57，右转会自动取相反方向。
@@ -78,9 +78,9 @@ GetLineCoordinate:
     # ------------------ 停车/终点检测参数 ------------------
     # 终点检测 x 阈值。当 DNN 预测点 x 大于此值且 y 也大于 finish_y_threshold
     # 且所有岔路口指令已执行完毕时，判定到达终点并停车。
-    finish_x_threshold: 550.0
+    finish_x_threshold: 500.0
     # 终点检测 y 阈值。
-    finish_y_threshold: 400.0
+    finish_y_threshold: 440.0
 
     # ------------------ 话题名参数 ------------------
     # 速度控制话题。
