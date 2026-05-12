@@ -59,8 +59,10 @@ int input_height_ = 224;
 std::string cmd_vel_topic_ = "cmd_vel";
 std::string image_topic_ = "hbmem_img";
 std::string odom_topic_ = "odom";
+float finish_x_threshold_ = 550.0;
+float finish_y_threshold_ = 400.0;
 DataImu rpy[2];
-bool IsTurn, IsGo;
+bool IsTurn, IsGo, IsStop;
 float GoedTime;
 std::queue<std::string> stringQueue;
 rclcpp::Subscription<nav_msgs::msg::Odometry>::SharedPtr odom_subscription_;
@@ -143,6 +145,8 @@ LineFollowerPerceptionNode::LineFollowerPerceptionNode(const std::string &node_n
   this->declare_parameter("input_height", 224);
   this->declare_parameter("cmd_vel_topic", "cmd_vel");
   this->declare_parameter("image_topic", "hbmem_img");
+  this->declare_parameter("finish_x_threshold", 550.0);
+  this->declare_parameter("finish_y_threshold", 400.0);
   this->declare_parameter("odom_topic", "odom");
   if (GetParams() == false)
   {
@@ -167,6 +171,7 @@ LineFollowerPerceptionNode::LineFollowerPerceptionNode(const std::string &node_n
   //
   IsTurn = false;
   IsGo = false;
+  IsStop = false;
   odom_subscription_ = this->create_subscription<nav_msgs::msg::Odometry>(odom_topic_, 10, std::bind(&odom_callback, std::placeholders::_1));
   std::ifstream file(data_path_); // 替换为您的文件名
   if (!file.is_open())
@@ -208,7 +213,8 @@ bool LineFollowerPerceptionNode::GetParams()
        "line_follow_linear_speed", "cross_detect_y_threshold", "turning_target_angle",
        "turning_finish_tolerance", "go_time_per_cycle", "line_center_x",
        "angular_gain_divisor", "roi_left", "roi_top", "roi_right", "roi_bottom",
-       "input_width", "input_height", "cmd_vel_topic", "image_topic", "odom_topic"});
+       "input_width", "input_height", "cmd_vel_topic", "image_topic", "odom_topic"，
+      "finish_x_threshold", "finish_y_threshold"});
   return AssignParams(parameters);
 }
 
@@ -301,6 +307,14 @@ bool LineFollowerPerceptionNode::AssignParams(
     {
       odom_topic_ = parameter.value_to_string();
     }
+     else if (parameter.get_name() == "finish_x_threshold")
+    {
+      finish_x_threshold_ = parameter.as_double();
+    }
+    else if (parameter.get_name() == "finish_y_threshold")
+    {
+      finish_y_threshold_ = parameter.as_double();
+    }
     else
     {
       RCLCPP_WARN(this->get_logger(), "Invalid parameter name: %s",
@@ -324,6 +338,8 @@ bool LineFollowerPerceptionNode::AssignParams(
   RCLCPP_INFO(this->get_logger(), "input_height: %d", input_height_);
   RCLCPP_INFO(this->get_logger(), "cmd_vel_topic: %s", cmd_vel_topic_.c_str());
   RCLCPP_INFO(this->get_logger(), "image_topic: %s", image_topic_.c_str());
+   RCLCPP_INFO(this->get_logger(), "finish_x_threshold: %f", finish_x_threshold_);
+  RCLCPP_INFO(this->get_logger(), "finish_y_threshold: %f", finish_y_threshold_);
   RCLCPP_INFO(this->get_logger(), "odom_topic: %s", odom_topic_.c_str());
   return true;
 }
@@ -405,7 +421,24 @@ int LineFollowerPerceptionNode::PostProcess(
   message.linear.z = 0.0;
   message.angular.x = 0.0;
   message.angular.y = 0.0;
-  if (y < cross_detect_y_threshold_ && IsTurn == false && IsGo == false)
+   message.angular.y = 0.0;
+  if (IsStop == true)
+  { // 已停车，永久保持零速
+    message.linear.x = 0.0;
+    message.angular.z = 0.0;
+    publisher_->publish(message);
+  }
+  else if (x > finish_x_threshold_ && y > finish_y_threshold_
+           && IsTurn == false && IsGo == false && stringQueue.empty())
+  { // 终点检测：x 和 y 均极大，且所有岔路口已执行完毕 → 停车
+    IsStop = true;
+    message.linear.x = 0.0;
+    message.angular.z = 0.0;
+    publisher_->publish(message);
+    RCLCPP_INFO(rclcpp::get_logger("LineFollowerPerceptionNode"),
+                "Finish detected! x: %d y: %d, robot stopped.", x, y);
+  }
+  else if (y < cross_detect_y_threshold_ && IsTurn == false && IsGo == false)
   { // 首次识别到岔路口 先直行
     IsGo = true;
     message.linear.x = line_follow_linear_speed_;

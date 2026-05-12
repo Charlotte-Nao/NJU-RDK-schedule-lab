@@ -75,6 +75,13 @@ GetLineCoordinate:
     # 裁剪后缩放到模型输入的高度。
     input_height: 224
 
+    # ------------------ 停车/终点检测参数 ------------------
+    # 终点检测 x 阈值。当 DNN 预测点 x 大于此值且 y 也大于 finish_y_threshold
+    # 且所有岔路口指令已执行完毕时，判定到达终点并停车。
+    finish_x_threshold: 550.0
+    # 终点检测 y 阈值。
+    finish_y_threshold: 400.0
+
     # ------------------ 话题名参数 ------------------
     # 速度控制话题。
     cmd_vel_topic: "cmd_vel"
