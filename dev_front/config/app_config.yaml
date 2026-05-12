@@ -1,0 +1,67 @@
+# ==============================
+# 网页端 / 大模型调用配置
+# 修改本文件后，重新运行 python main.py 即可生效
+# ==============================
+
+llm:
+  # 阿里云百炼 OpenAI 兼容接口地址。
+  # 中国大陆常用： https://dashscope.aliyuncs.com/compatible-mode/v1
+  # 如果您使用海外地域，可改成对应地域的兼容地址。
+  base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1"
+
+  # 阿里云百炼中要调用的模型名称。
+  # 这里默认用通义千问文本模型，可按您自己的账号开通情况修改。
+  model: "qwen-plus"
+
+  # API Key 输入框的前缀校验。阿里云百炼常见也是 sk- 开头。
+  api_key_prefix: "sk-"
+
+  # 解析用户输入时使用的 system prompt。
+  # 一般无需修改；如果您希望模型更严格，可自行增强。
+  system_prompt: "You are a helpful assistant."
+
+  # 迷宫指令解析模板。
+  # 要求模型输出多行：路口编号-动作编号
+  # 其中：左转=0，右转=1，直行=2
+  instruction_template: |
+    请将这段话解析为如下格式：数字-数字
+    第一个数字代表第几个岔路口，第二个数字代表左转或右转或直行。
+    假设左转为0，右转为1，直行为2。
+    只输出结果，不要输出解释。
+    输入内容：{input_text}
+
+web:
+  # Gradio 网页标题。
+  title_html: |
+    <center>
+    <h1> Aliyun LLM Maze Show 🛰️ </h1>
+    </center>
+
+  # Gradio 监听地址。0.0.0.0 表示局域网可访问。
+  server_name: "0.0.0.0"
+
+  # Gradio 监听端口。
+  server_port: 7860
+
+  # 是否生成公开分享链接。内网使用一般保持 false。
+  share: false
+
+  # 页面上 API Key 输入框的提示文案。
+  api_key_label: "请在这里输入阿里云百炼 API Key"
+
+  # 页面上迷宫说明文案。
+  description_1: "请在这里输入您走迷宫的方式（将由阿里云百炼模型解析）"
+  description_2: "您的选择将填入如下文字模板：智能小车，请你从入口走到出口，请在第一个路口__，在第二个路口__，在第三个路口__"
+
+runtime:
+  # 解析结果保存路径。
+  # 必须与 line_follower_aliyun/config/line_follower_maze.yaml 里的 data_path 保持一致。
+  parse_result_path: "/userdata/dev_ws/src/line_follower_aliyun/dev_front/parse_res.txt"
+
+  # 点击“发车”后执行的 ROS 启动命令。
+  # 通常不需要改；如果您修改了 launch 文件名或功能包名，再改这里。
+  ros_launch_command:
+    - "ros2"
+    - "launch"
+    - "line_follower_aliyun"
+    - "line_follower_maze.launch.py"

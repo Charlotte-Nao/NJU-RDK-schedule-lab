@@ -1,0 +1,86 @@
+# ==========================================================
+# line_follower_aliyun 迷宫巡线参数文件
+# 修改完本文件后，重新 ros2 launch 即可生效
+# 节点名固定为 GetLineCoordinate
+# ==========================================================
+
+GetLineCoordinate:
+  ros__parameters:
+    # ------------------ 模型相关 ------------------
+    # 已训练好的 bin 模型路径。
+    # 这里填写您自己的模型绝对路径即可。
+    model_path: "/userdata/dev_ws/src/line_follower_aliyun/model/resnet50_224x224_nv12_maze.bin"  #"/userdata/dev_ws/src/line_follower_aliyun/model/resnet18_224x224_nv12_maze.bin"
+    #model_path: "/userdata/dev_ws/src/line_follower_aliyun/model/resnet50_224x224_nv12_maze.bin"
+    # 模型名称。
+    # 通常与模型输入规格对应，仅用于 DNN 节点标识。
+    # 注意：resnet50 bin 文件内部模型名仍为 resnet18_224x224_nv12，因此 model_name 保持此值不变
+    model_name: "resnet18_224x224_nv12"
+
+    # ------------------ 文件相关 ------------------
+    # 网页端解析后的迷宫动作文件路径。
+    # 必须与 dev_front/config/app_config.yaml 里的 parse_result_path 保持一致。
+    data_path: "/userdata/dev_ws/src/line_follower_aliyun/dev_front/parse_res.txt"
+
+    # ------------------ 基础控制参数 ------------------
+    # 小车识别到岔路口后，先直行多长时间再执行转向，单位：秒。
+    go_time: 0.5
+
+    # 左右转时的角速度绝对值，单位：rad/s。
+    turning_vth: 1.0
+
+    # 普通循线时的前进线速度，单位：m/s。
+    line_follow_linear_speed: 0.1
+
+    # 检测到岔路口的 y 阈值。
+    # 当预测点 y < 该值，且当前不在直行/转弯状态时，会认为遇到岔路口。
+    cross_detect_y_threshold: 280.0
+
+    # 转弯目标角度，单位：rad。
+    # 左转一般取 +1.57，右转会自动取相反方向。
+    turning_target_angle: 1.57
+
+    # 判定“已经转到位”的角度误差阈值，单位：rad。
+    turning_finish_tolerance: 0.1
+
+    # go_time 内部累加步长，当前代码按每帧约 0.035 秒估算。
+    # 如果您的相机帧率不同，可适当调整。
+    go_time_per_cycle: 0.035
+
+    # ------------------ 循线控制参数 ------------------
+    # 图像中理想线中心 x 坐标。
+    # 预测点偏离该中心时，会据此计算角速度。
+    line_center_x: 320.0
+
+    # 角速度比例分母。
+    # angular_z = -(x - line_center_x) / angular_gain_divisor
+    # 值越小，转向越激进；值越大，转向越柔和。
+    angular_gain_divisor: 200.0
+
+    # ------------------ ROI / 图像裁剪参数 ------------------
+    # 从原图中裁剪的 ROI 左边界。
+    roi_left: 0
+
+    # 从原图中裁剪的 ROI 上边界。
+    roi_top: 128
+
+    # 从原图中裁剪的 ROI 右边界。
+    roi_right: 640
+
+    # 从原图中裁剪的 ROI 下边界。
+    roi_bottom: 352
+
+    # 裁剪后缩放到模型输入的宽度。
+    input_width: 224
+
+    # 裁剪后缩放到模型输入的高度。
+    input_height: 224
+
+    # ------------------ 话题名参数 ------------------
+    # 速度控制话题。
+    cmd_vel_topic: "cmd_vel"
+
+    # 图像输入话题。
+    image_topic: "hbmem_img"
+
+    # 里程计话题，用于读取 yaw 角并判断转弯是否完成。
+    odom_topic: "odom"

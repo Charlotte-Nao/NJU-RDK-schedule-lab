@@ -1,0 +1,15 @@
+# ROS 2 编译目录
+build/
+install/
+log/
+
+# Python 缓存
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# C++ 编译产物
+*.o
+*.so
+*.a
