@@ -213,7 +213,7 @@ bool LineFollowerPerceptionNode::GetParams()
        "line_follow_linear_speed", "cross_detect_y_threshold", "turning_target_angle",
        "turning_finish_tolerance", "go_time_per_cycle", "line_center_x",
        "angular_gain_divisor", "roi_left", "roi_top", "roi_right", "roi_bottom",
-       "input_width", "input_height", "cmd_vel_topic", "image_topic", "odom_topic"，
+       "input_width", "input_height", "cmd_vel_topic", "image_topic", "odom_topic",
       "finish_x_threshold", "finish_y_threshold"});
   return AssignParams(parameters);
 }
@@ -421,7 +421,6 @@ int LineFollowerPerceptionNode::PostProcess(
   message.linear.z = 0.0;
   message.angular.x = 0.0;
   message.angular.y = 0.0;
-   message.angular.y = 0.0;
   if (IsStop == true)
   { // 已停车，永久保持零速
     message.linear.x = 0.0;
