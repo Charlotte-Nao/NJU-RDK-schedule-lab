@@ -23,7 +23,7 @@ GetLineCoordinate:
 
     # ------------------ 基础控制参数 ------------------
     # 小车识别到岔路口后，先直行多长时间再执行转向，单位：秒。
-    go_time: 0.5
+    go_time: 1.5
 
     # 左右转时的角速度绝对值，单位：rad/s。
     turning_vth: 1.0
@@ -34,7 +34,7 @@ GetLineCoordinate:
     # 岔路口检测相对偏移量。
     # 实际阈值 = base_y + relate_cross_detect_y_threshold。
     # 负值表示 y 低于基线多少时触发岔路检测。
-    relate_cross_detect_y_threshold: -60.0
+    relate_cross_detect_y_threshold: -80.0
 
     # 转弯目标角度，单位：rad。
     # 左转一般取 +1.57，右转会自动取相反方向。
@@ -79,13 +79,13 @@ GetLineCoordinate:
     # ------------------ 停车/终点检测参数 ------------------
     # 终点检测 x 相对偏移量。
     # 实际阈值 = base_x + relate_finish_x_threshold。
-    relate_finish_x_threshold: 230.0
+    relate_finish_x_threshold: 100.0
     # 终点检测 y 相对偏移量。
     # 实际阈值 = base_y + relate_finish_y_threshold。
-    relate_finish_y_threshold: 50.0
+    relate_finish_y_threshold: 20.0
     # 校准采集帧数。
     # 启动后前 N 帧用于采集基线 x, y 均值，期间不检测岔路/终点。
-    base_frame_count: 50
+    base_frame_count: 20
 
     # ------------------ 话题名参数 ------------------
     # 速度控制话题。
